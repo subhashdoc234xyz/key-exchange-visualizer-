@@ -3,11 +3,10 @@
 An interactive, Liquid Glass cryptography lab built with **Python 3.10+**, **Flask**, **plain HTML/CSS/JavaScript**, **`mysql-connector-python`**, and **`cryptography` (AES-256-GCM)**.
 
 ## Features
-- **Home**: Overview and quick launch cards for both modes.
-- **Diffie-Hellman Simulator**: Validates that `p` is prime, computes `A = g^a mod p`, `B = g^b mod p`, and the shared secret `s`, derives a 256-bit AES key using **SHA-256**, encrypts/decrypts your message with **AES-256-GCM**, and animates every step live.
-- **Symmetric Simulator**: Uses a pre-shared master key to encrypt a random session key with **AES-256-GCM**, sends it across the public channel, Bob decrypts it, and both exchange an encrypted message.
-- **Exchange History**: Saves every run (mode, public values, demo-only private/shared values, encrypted message, timestamp) to MySQL using parameterised queries with working mode filters.
-- **Animations & Controls**: Rolling numbers, filling formulas, glass packets crossing the public channel, scanning attacker eye, key pop-in with a **Match** tick, scrambling ciphertext, plus **Play / Pause / Next Step / Reset / Speed**.
+- **Home**: Overview and quick launch card for the Diffie-Hellman simulator.
+- **Diffie-Hellman Simulator**: Validates that `p` is prime (5–10007), computes `A = g^a mod p`, `B = g^b mod p`, and the shared secret `s`, derives a 256-bit AES key using **SHA-256**, encrypts/decrypts your message with **AES-256-GCM**, and animates every step live.
+- **Exchange History**: Saves every run (mode, public values, demo-only private/shared values, encrypted message, timestamp) to MySQL using parameterised queries.
+- **Animations & Controls**: Rolling numbers, filling formulas, dual glass packets (`A` and `B`) crossing the public channel, scanning attacker eye, key pop-in with a **Match** tick, scrambling ciphertext, plus **Play / Pause / Next Step / Reset / Speed (`0.1x`–`2x`)**.
 
 ## Quick Setup & Run
 

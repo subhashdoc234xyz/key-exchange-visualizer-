@@ -26,12 +26,6 @@ def diffie_hellman():
     return render_template("diffie_hellman.html")
 
 
-@app.route("/symmetric")
-def symmetric():
-    """Render the Symmetric Key Exchange simulator screen."""
-    return render_template("symmetric.html")
-
-
 @app.route("/history")
 def history():
     """Render the Exchange History screen."""

@@ -23,19 +23,11 @@ DEMO_PRIMES = [
     173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233, 239, 241,
 ]
 
-HEX32_RE = re.compile(r"^[0-9a-fA-F]{32}$")
-
 DEFAULT_DH = {
     "p": 23,
     "g": 5,
     "a": 6,
     "b": 15,
-    "message": "Meet at library 4pm",
-}
-
-DEFAULT_SYMMETRIC = {
-    "master_key": "7A9F2C8E4B1D6053A8E2F91C4D7B0635",
-    "session_key": "3E1B94D0F2A7C65819E4B0D7A3F6C28E",
     "message": "Meet at library 4pm",
 }
 
@@ -101,7 +93,7 @@ def aes_gcm_decrypt(key_bytes: bytes, nonce_b64: str, ciphertext_b64: str) -> st
 
 
 def generate_random_params(mode: str) -> dict[str, Any]:
-    """Generate valid random educational parameters for the selected mode."""
+    """Generate valid random educational parameters for Diffie-Hellman."""
     match mode.lower():
         case "dh" | "diffie-hellman":
             p = secrets.choice(DEMO_PRIMES)
@@ -109,89 +101,19 @@ def generate_random_params(mode: str) -> dict[str, Any]:
             a = secrets.randbelow(p - 2) + 1
             b = secrets.randbelow(p - 2) + 1
             return {"mode": "Diffie-Hellman", "p": p, "g": g, "a": a, "b": b}
-        case "symmetric":
-            # Exactly 32 hex characters (16 random bytes each)
-            master_key = secrets.token_hex(16).upper()
-            session_key = secrets.token_hex(16).upper()
-            return {"mode": "Symmetric", "master_key": master_key, "session_key": session_key}
         case _:
             raise ValueError(f"Unsupported mode: {mode}")
 
 
 def run_exchange(mode: str, params: dict[str, Any]) -> dict[str, Any]:
     """
-    Execute a full key exchange and message encryption/decryption simulation.
-    Uses Python match-case to dispatch between 'symmetric' and 'dh'.
+    Execute a Diffie-Hellman key exchange and AES-256-GCM message encryption/decryption.
     """
     message = str(params.get("message", "")).strip()
     if not message:
         message = "Meet at library 4pm"
 
     match mode.lower():
-        case "symmetric":
-            master_key_str = str(params.get("master_key", "")).strip().upper()
-            session_key_str = str(params.get("session_key", "")).strip().upper()
-
-            if not HEX32_RE.match(master_key_str):
-                raise FieldValidationError(
-                    "master_key",
-                    f"Master key must be exactly 32 hex characters (0-9, A-F). Got {len(master_key_str)}.",
-                )
-            if not HEX32_RE.match(session_key_str):
-                raise FieldValidationError(
-                    "session_key",
-                    f"Session key must be exactly 32 hex characters (0-9, A-F). Got {len(session_key_str)}.",
-                )
-
-            # Derive 256-bit AES key from the pre-shared master key
-            master_aes_key = derive_aes_key(master_key_str)
-
-            # Alice encrypts the session key with the master key
-            enc_session = aes_gcm_encrypt(master_aes_key, session_key_str)
-
-            # Bob decrypts the session key using his copy of the master key
-            bob_session_key_str = aes_gcm_decrypt(
-                master_aes_key,
-                enc_session["nonce_b64"],
-                enc_session["ciphertext_b64"],
-            )
-
-            # Both derive the AES-256 session key via SHA-256
-            alice_msg_key = derive_aes_key(session_key_str)
-            bob_msg_key = derive_aes_key(bob_session_key_str)
-
-            # Alice encrypts the user's message; Bob decrypts it
-            enc_msg = aes_gcm_encrypt(alice_msg_key, message)
-            decrypted_msg = aes_gcm_decrypt(
-                bob_msg_key,
-                enc_msg["nonce_b64"],
-                enc_msg["ciphertext_b64"],
-            )
-
-            keys_match = session_key_str == bob_session_key_str
-
-            return {
-                "mode": "Symmetric",
-                "master_key": master_key_str,
-                "alice_session_key": session_key_str,
-                "bob_session_key": bob_session_key_str,
-                "keys_match": keys_match,
-                "encrypted_session_key_hex": enc_session["ciphertext_hex"],
-                "encrypted_session_key_b64": enc_session["ciphertext_b64"],
-                "session_nonce_hex": enc_session["nonce_hex"],
-                "aes_key_hex": alice_msg_key.hex()[:16].upper() + "...",
-                "message": message,
-                "ciphertext_hex": enc_msg["ciphertext_hex"],
-                "ciphertext_b64": enc_msg["ciphertext_b64"],
-                "msg_nonce_hex": enc_msg["nonce_hex"],
-                "decrypted_message": decrypted_msg,
-                "public_values": f"E(K_master) = {enc_session['ciphertext_hex'][:24]}",
-                "private_shared_demo": (
-                    f"[DEMO ONLY] Master={master_key_str[:12]}..., Session={session_key_str[:12]}..., "
-                    f"SHA256={alice_msg_key.hex()[:12]}..."
-                ),
-            }
-
         case "dh" | "diffie-hellman":
             def _parse_int(key: str) -> int:
                 raw = params.get(key)
