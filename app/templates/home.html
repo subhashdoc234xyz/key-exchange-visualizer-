@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Home — Key Exchange Visualizer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#1D4ED8',
+            'on-primary': '#FFFFFF',
+            'primary-container': '#DBEAFE',
+            'on-primary-container': '#1E3A8A',
+            'secondary': '#047857',
+            'on-secondary': '#FFFFFF',
+            'secondary-container': '#D1FAE5',
+            'on-secondary-container': '#064E3B',
+            'tertiary': '#92400E',
+            'on-tertiary': '#FFFFFF',
+            'tertiary-container': '#FEF3C7',
+            'on-tertiary-container': '#78350F',
+            'error': '#B91C1C',
+            'on-error': '#FFFFFF',
+            'error-container': '#FEE2E2',
+            'on-error-container': '#7F1D1D',
+            'background': '#F4F7FC',
+            'on-background': '#0F172A',
+            'surface': '#F4F7FC',
+            'surface-bright': '#FFFFFF',
+            'surface-container-low': '#F1F5FB',
+            'surface-container': '#E9EFF8',
+            'surface-container-high': '#DFE7F4',
+            'on-surface': '#0F172A',
+            'on-surface-variant': '#3B4861',
+            'outline-variant': '#CBD5E1',
+            'alice': '#0369A1',
+            'alice-container': '#E0F2FE',
+            'on-alice-container': '#0C4A6E',
+            'bob': '#047857',
+            'bob-container': '#D1FAE5',
+            'on-bob-container': '#064E3B',
+            'attacker': '#B91C1C',
+            'attacker-container': '#FEE2E2',
+            'on-attacker-container': '#7F1D1D',
+            'key': '#854D0E',
+            'key-container': '#FEF3C7',
+            'on-key-container': '#713F12',
+          },
+          borderRadius: {
+            'sm': '8px', 'DEFAULT': '14px', 'md': '18px', 'lg': '24px', 'xl': '28px', 'full': '9999px',
+          },
+          spacing: {
+            'gutter-xs': '4px', 'gutter-sm': '8px', 'gutter-md': '16px', 'gutter-lg': '24px', 'gutter-xl': '32px', 'section': '48px',
+          },
+          fontFamily: {
+            'display': ['"Mulish"', 'sans-serif'],
+            'headline': ['"Mulish"', 'sans-serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Spline Sans Mono"', 'monospace'],
+          },
+          fontSize: {
+            'display-lg': ['44px', { lineHeight: '52px', letterSpacing: '-0.5px', fontWeight: '800' }],
+            'headline-lg': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'headline-md': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+            'title-lg': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+            'title-md': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+            'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+            'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+            'label-lg': ['15px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+            'label-md': ['13px', { lineHeight: '18px', letterSpacing: '0.2px', fontWeight: '600' }],
+            'mono-lg': ['22px', { lineHeight: '30px', fontWeight: '700' }],
+            'mono-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+            'mono-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='animations.css') }}">
+</head>
+<body class="liquid-ambient text-on-surface font-body min-h-screen flex flex-col">
+
+  <!-- Shared Navigation Shell -->
+  <header class="w-full liquid-glass-inner border-b border-outline-variant/60 sticky top-0 z-30">
+    <div class="max-w-[1280px] mx-auto px-gutter-xl h-16 flex items-center justify-between gap-gutter-lg">
+      <a href="{{ url_for('home') }}" class="flex items-center gap-gutter-sm text-on-surface hover:text-primary transition-colors">
+        <span class="material-symbols-outlined text-key text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">vpn_key</span>
+        <span class="font-title text-title-lg">Key Exchange Visualizer</span>
+      </a>
+      <nav aria-label="Primary navigation" class="flex items-center gap-gutter-sm">
+        <a href="{{ url_for('home') }}" aria-current="page" class="px-gutter-md py-gutter-sm rounded bg-surface-container-high text-primary border border-outline-variant font-label text-label-lg">Home</a>
+        <a href="{{ url_for('diffie_hellman') }}" class="px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors">Diffie-Hellman</a>
+        <a href="{{ url_for('symmetric') }}" class="px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors">Symmetric</a>
+        <a href="{{ url_for('history') }}" class="px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg transition-colors">History</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-[1280px] mx-auto px-gutter-xl py-section flex flex-col justify-center gap-gutter-xl">
+    <section class="flex flex-col gap-gutter-md max-w-3xl">
+      <h1 class="font-headline text-display-lg text-on-surface text-balance">Key Exchange Visualizer</h1>
+      <p class="font-body text-body-lg text-on-surface-variant text-pretty">
+        See how two people create or share a secret key across an insecure public network while an attacker watches every message.
+      </p>
+    </section>
+
+    <section aria-label="Key exchange modes" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-xl items-stretch">
+      <!-- Card 1: Symmetric -->
+      <a href="{{ url_for('symmetric') }}" class="group rounded-xl liquid-glass border border-on-surface/15 p-gutter-xl flex flex-col justify-between gap-gutter-xl hover:border-bob transition-colors h-full">
+        <div class="flex flex-col gap-gutter-lg">
+          <header class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-lg text-bob">Pre-Shared Key</span>
+              <h2 class="font-headline text-headline-lg text-on-surface">Symmetric Key Exchange</h2>
+            </div>
+            <div class="w-12 h-12 rounded-lg bg-key-container border border-key/40 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-key text-headline-md" aria-hidden="true">key</span>
+            </div>
+          </header>
+          <p class="font-body text-body-lg text-on-surface-variant">
+            Alice and Bob already share a master key. Watch Alice lock a fresh session key inside it with AES-GCM, send it across the public channel, and see Bob unlock it.
+          </p>
+          <div class="rounded-lg liquid-glass-inner border p-gutter-md grid grid-cols-3 items-center gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-3 h-3 rounded-full bg-alice shrink-0"></span>
+              <span class="font-mono text-mono-sm text-alice">Alice</span>
+            </div>
+            <div class="flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-attacker-container/50 border border-attacker/40">
+              <span class="material-symbols-outlined text-attacker text-label-lg" aria-hidden="true">lock</span>
+              <span class="font-mono text-mono-sm text-attacker">E(K_m, K_s)</span>
+            </div>
+            <div class="flex items-center justify-end gap-gutter-sm">
+              <span class="font-mono text-mono-sm text-bob">Bob</span>
+              <span class="w-3 h-3 rounded-full bg-bob shrink-0"></span>
+            </div>
+          </div>
+        </div>
+        <footer class="flex items-center justify-between pt-gutter-md border-t border-outline-variant/60">
+          <span class="font-label text-label-lg text-bob group-hover:underline">Open Symmetric Simulator</span>
+          <span class="material-symbols-outlined text-bob text-title-lg transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
+        </footer>
+      </a>
+
+      <!-- Card 2: Diffie-Hellman -->
+      <a href="{{ url_for('diffie_hellman') }}" class="group rounded-xl liquid-glass border border-on-surface/15 p-gutter-xl flex flex-col justify-between gap-gutter-xl hover:border-alice transition-colors h-full">
+        <div class="flex flex-col gap-gutter-lg">
+          <header class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-lg text-alice">Diffie-Hellman</span>
+              <h2 class="font-headline text-headline-lg text-on-surface">Asymmetric Key Exchange</h2>
+            </div>
+            <div class="w-12 h-12 rounded-lg bg-alice-container border border-alice/40 flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-alice text-headline-md" aria-hidden="true">sync_lock</span>
+            </div>
+          </header>
+          <p class="font-body text-body-lg text-on-surface-variant">
+            Alice and Bob have never met. They mix private numbers with public math, trade the results in the open, derive an AES-256 key with SHA-256, and communicate securely.
+          </p>
+          <div class="rounded-lg liquid-glass-inner border p-gutter-md grid grid-cols-3 items-center gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-3 h-3 rounded-full bg-alice shrink-0"></span>
+              <span class="font-mono text-mono-sm text-alice">A = g^a</span>
+            </div>
+            <div class="flex items-center justify-center gap-gutter-xs px-gutter-sm py-gutter-xs rounded-full bg-attacker-container/50 border border-attacker/40">
+              <span class="material-symbols-outlined text-attacker text-label-lg" aria-hidden="true">visibility</span>
+              <span class="font-mono text-mono-sm text-attacker">A, B, p, g</span>
+            </div>
+            <div class="flex items-center justify-end gap-gutter-sm">
+              <span class="font-mono text-mono-sm text-bob">B = g^b</span>
+              <span class="w-3 h-3 rounded-full bg-bob shrink-0"></span>
+            </div>
+          </div>
+        </div>
+        <footer class="flex items-center justify-between pt-gutter-md border-t border-outline-variant/60">
+          <span class="font-label text-label-lg text-alice group-hover:underline">Open Diffie-Hellman Simulator</span>
+          <span class="material-symbols-outlined text-alice text-title-lg transition-transform group-hover:translate-x-1" aria-hidden="true">arrow_forward</span>
+        </footer>
+      </a>
+    </section>
+
+    <section aria-label="Color coding guide" class="rounded-xl liquid-glass border border-surface-bright/80 px-gutter-lg py-gutter-md flex flex-wrap items-center justify-between gap-gutter-md">
+      <span class="font-label text-label-md text-on-surface-variant">Color Guide</span>
+      <div class="flex flex-wrap items-center gap-gutter-lg">
+        <div class="flex items-center gap-gutter-sm"><span class="w-3.5 h-3.5 rounded-full bg-alice"></span><span class="font-body text-body-md">Alice (Sender)</span></div>
+        <div class="flex items-center gap-gutter-sm"><span class="w-3.5 h-3.5 rounded-full bg-bob"></span><span class="font-body text-body-md">Bob (Receiver)</span></div>
+        <div class="flex items-center gap-gutter-sm"><span class="w-3.5 h-3.5 rounded-full bg-attacker"></span><span class="font-body text-body-md">Attacker / Public Channel</span></div>
+        <div class="flex items-center gap-gutter-sm"><span class="w-3.5 h-3.5 rounded-full bg-key"></span><span class="font-body text-body-md">Secret &amp; Session Keys</span></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="w-full border-t border-outline-variant/60 liquid-glass-inner py-gutter-md">
+    <div class="max-w-[1280px] mx-auto px-gutter-xl flex items-center justify-between text-label-md text-on-surface-variant">
+      <span>Key Exchange Visualizer — Cryptography Lab</span>
+      <span>Educational Simulator (AES-256-GCM + SHA-256)</span>
+    </div>
+  </footer>
+</body>
+</html>

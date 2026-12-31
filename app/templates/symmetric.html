@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Symmetric Simulator — Key Exchange Visualizer</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'primary': '#1D4ED8', 'on-primary': '#FFFFFF', 'primary-container': '#DBEAFE',
+            'secondary': '#047857', 'error': '#B91C1C', 'background': '#F4F7FC',
+            'surface-bright': '#FFFFFF', 'surface-container-low': '#F1F5FB', 'surface-container': '#E9EFF8', 'surface-container-high': '#DFE7F4',
+            'on-surface': '#0F172A', 'on-surface-variant': '#3B4861', 'outline-variant': '#CBD5E1',
+            'alice': '#0369A1', 'alice-container': '#E0F2FE', 'on-alice-container': '#0C4A6E',
+            'bob': '#047857', 'bob-container': '#D1FAE5', 'on-bob-container': '#064E3B',
+            'attacker': '#B91C1C', 'attacker-container': '#FEE2E2', 'on-attacker-container': '#7F1D1D',
+            'key': '#854D0E', 'key-container': '#FEF3C7', 'on-key-container': '#713F12',
+          },
+          borderRadius: { 'sm': '8px', 'DEFAULT': '14px', 'md': '18px', 'lg': '24px', 'xl': '28px', 'full': '9999px' },
+          spacing: { 'gutter-xs': '4px', 'gutter-sm': '8px', 'gutter-md': '16px', 'gutter-lg': '24px', 'gutter-xl': '32px' },
+          fontFamily: {
+            'headline': ['"Mulish"', 'sans-serif'], 'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'], 'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Spline Sans Mono"', 'monospace'],
+          },
+          fontSize: {
+            'headline-lg': ['32px', { lineHeight: '40px', fontWeight: '700' }],
+            'headline-md': ['24px', { lineHeight: '32px', fontWeight: '700' }],
+            'title-lg': ['20px', { lineHeight: '28px', fontWeight: '600' }],
+            'title-md': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+            'body-lg': ['18px', { lineHeight: '28px', fontWeight: '400' }],
+            'body-md': ['16px', { lineHeight: '24px', fontWeight: '400' }],
+            'label-lg': ['15px', { lineHeight: '20px', fontWeight: '600' }],
+            'label-md': ['13px', { lineHeight: '18px', fontWeight: '600' }],
+            'mono-md': ['16px', { lineHeight: '24px', fontWeight: '600' }],
+            'mono-sm': ['14px', { lineHeight: '20px', fontWeight: '500' }],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='animations.css') }}">
+</head>
+<body class="liquid-ambient text-on-surface font-body min-h-screen flex flex-col">
+
+  <header class="w-full liquid-glass-inner border-b border-outline-variant/60 sticky top-0 z-30">
+    <div class="max-w-[1280px] mx-auto px-gutter-xl h-16 flex items-center justify-between gap-gutter-lg">
+      <a href="{{ url_for('home') }}" class="flex items-center gap-gutter-sm text-on-surface hover:text-primary transition-colors">
+        <span class="material-symbols-outlined text-key text-headline-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">vpn_key</span>
+        <span class="font-title text-title-lg">Key Exchange Visualizer</span>
+      </a>
+      <nav aria-label="Primary navigation" class="flex items-center gap-gutter-sm">
+        <a href="{{ url_for('home') }}" class="px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg">Home</a>
+        <a href="{{ url_for('diffie_hellman') }}" class="px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg">Diffie-Hellman</a>
+        <a href="{{ url_for('symmetric') }}" aria-current="page" class="px-gutter-md py-gutter-sm rounded bg-surface-container-high text-primary border border-outline-variant font-label text-label-lg">Symmetric</a>
+        <a href="{{ url_for('history') }}" class="px-gutter-md py-gutter-sm rounded text-on-surface-variant hover:text-on-surface hover:bg-surface-container font-label text-label-lg">History</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-[1280px] mx-auto px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
+    <section class="rounded-xl liquid-glass border border-surface-bright/80 p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div>
+          <h1 class="font-headline text-headline-lg text-on-surface">Symmetric Key Exchange</h1>
+          <p class="font-body text-body-md text-on-surface-variant">Edit the 32-hex-character master key, session key, and message. Changes recalculate live in Python.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button id="btn-reset-example" type="button" class="glass-pill inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full liquid-glass-inner text-on-surface border font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">history</span>
+            <span>Reset to Example</span>
+          </button>
+          <button id="btn-random" type="button" class="glass-pill inline-flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm rounded-full liquid-glass-inner text-on-surface border font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">shuffle</span>
+            <span>Generate Random</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="error-box" hidden class="rounded-lg bg-attacker-container border border-attacker/50 px-gutter-md py-gutter-sm text-on-attacker-container font-body text-body-md"></div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-start">
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-key">Master Key (32 hex chars)</span>
+          <input id="input-master" type="text" maxlength="32" value="7A9F2C8E4B1D6053A8E2F91C4D7B0635" class="w-full rounded-md liquid-glass-input border border-key/50 px-gutter-md py-gutter-sm font-mono text-mono-sm text-key tabular-nums">
+          <span id="err-master_key" hidden class="font-label text-label-md text-attacker"></span>
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-alice">Session Key (32 hex chars)</span>
+          <input id="input-session" type="text" maxlength="32" value="3E1B94D0F2A7C65819E4B0D7A3F6C28E" class="w-full rounded-md liquid-glass-input border border-alice/50 px-gutter-md py-gutter-sm font-mono text-mono-sm text-alice tabular-nums">
+          <span id="err-session_key" hidden class="font-label text-label-md text-attacker"></span>
+        </label>
+        <label class="flex flex-col gap-gutter-xs">
+          <span class="font-label text-label-md text-on-surface-variant">Message</span>
+          <input id="input-msg" type="text" value="Meet at library 4pm" placeholder="Message to encrypt" class="w-full rounded-md liquid-glass-input border px-gutter-md py-gutter-sm font-body text-body-md text-on-surface">
+          <span id="err-message" hidden class="font-label text-label-md text-attacker"></span>
+        </label>
+      </div>
+    </section>
+
+    <section aria-label="Symmetric simulation stage" class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-stretch">
+      <!-- Alice -->
+      <article class="rounded-lg liquid-glass border border-alice/50 p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+        <header class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-9 h-9 rounded-full bg-alice-container text-on-alice-container flex items-center justify-center font-headline text-title-md">A</span>
+            <div>
+              <h2 class="font-title text-title-lg text-alice">Alice</h2>
+              <p class="font-label text-label-md text-on-surface-variant">Key Sender</p>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-alice text-title-lg" aria-hidden="true">person</span>
+        </header>
+        <div class="flex flex-col gap-gutter-md">
+          <div class="rounded bg-key-container border border-key/60 p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="flex items-center gap-gutter-xs font-label text-label-md text-on-key-container"><span class="material-symbols-outlined text-key text-title-md" aria-hidden="true">key</span>Master Key</span>
+            <span id="val-alice-master" class="font-mono text-mono-sm text-key tabular-nums break-all">7A9F2C8E4B1D6053A8E2F91C4D7B0635</span>
+          </div>
+          <div class="rounded bg-alice-container/40 border border-alice/40 p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-on-alice-container">New Session Key</span>
+            <span id="val-alice-session" class="font-mono text-mono-sm text-alice tabular-nums break-all">—</span>
+          </div>
+          <div class="rounded bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-on-surface-variant">Encrypted Key Packet</span>
+            <span id="val-alice-packet" class="font-mono text-mono-sm text-alice tabular-nums break-all">Waiting...</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Public Channel -->
+      <article class="rounded-lg liquid-glass border border-attacker/60 p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+        <header class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-attacker/30">
+          <div class="flex items-center gap-gutter-sm">
+            <div class="w-9 h-9 rounded-full bg-attacker-container text-on-attacker-container flex items-center justify-center">
+              <span id="attacker-eye" class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+            </div>
+            <div>
+              <h2 class="font-title text-title-lg text-attacker">Public Channel</h2>
+              <p class="font-label text-label-md text-attacker">Attacker can see this</p>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-attacker text-title-lg" aria-hidden="true">warning</span>
+        </header>
+        <div class="flex flex-col gap-gutter-md">
+          <div class="packet-lane flex items-center justify-center rounded bg-attacker-container/20 border border-dashed border-attacker/40 px-gutter-sm">
+            <span id="flying-packet" class="glass-packet text-attacker">E(Master, K_s)</span>
+          </div>
+          <div class="rounded bg-attacker-container/30 border border-attacker/40 p-gutter-md flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-on-attacker-container">Encrypted Session Key</span>
+              <span class="material-symbols-outlined text-attacker text-title-md" aria-hidden="true">lock</span>
+            </div>
+            <span id="val-chan-enckey" class="font-mono text-mono-sm text-attacker tabular-nums break-all">(pending)</span>
+            <span class="font-label text-label-md text-on-surface-variant">Locked with Master Key</span>
+          </div>
+          <div class="rounded bg-attacker-container/40 border border-attacker/50 p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-on-attacker-container">Encrypted Message (AES-256-GCM)</span>
+            <span id="val-chan-cipher" class="font-mono text-mono-sm text-attacker break-all tabular-nums">(No message sent yet)</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- Bob -->
+      <article class="rounded-lg liquid-glass border border-bob/50 p-gutter-lg flex flex-col justify-between gap-gutter-md h-full">
+        <header class="flex items-center justify-between gap-gutter-sm pb-gutter-sm border-b border-outline-variant">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="w-9 h-9 rounded-full bg-bob-container text-on-bob-container flex items-center justify-center font-headline text-title-md">B</span>
+            <div>
+              <h2 class="font-title text-title-lg text-bob">Bob</h2>
+              <p class="font-label text-label-md text-on-surface-variant">Key Receiver</p>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-bob text-title-lg" aria-hidden="true">person</span>
+        </header>
+        <div class="flex flex-col gap-gutter-md">
+          <div class="rounded bg-key-container border border-key/60 p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="flex items-center gap-gutter-xs font-label text-label-md text-on-key-container"><span class="material-symbols-outlined text-key text-title-md" aria-hidden="true">key</span>Master Key</span>
+            <span id="val-bob-master" class="font-mono text-mono-sm text-key tabular-nums break-all">7A9F2C8E4B1D6053A8E2F91C4D7B0635</span>
+          </div>
+          <div id="box-bob-session" class="rounded bg-bob-container/40 border border-bob/40 p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-on-bob-container">Decrypted Session Key</span>
+            <span id="val-bob-session" class="font-mono text-mono-sm text-bob tabular-nums break-all">—</span>
+            <span id="val-bob-decrypt-formula" class="font-mono text-mono-sm text-on-surface-variant">Waiting for packet...</span>
+          </div>
+          <div class="rounded bg-surface-container-low border border-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-label text-label-md text-bob">Decrypted Message</span>
+            <span id="val-bob-msg" class="font-body text-body-md text-on-surface">Waiting for message...</span>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="rounded-xl liquid-glass border border-surface-bright/80 p-gutter-lg flex flex-col gap-gutter-md">
+      <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-label text-label-lg text-on-surface">Simulation Progress</span>
+          <span id="step-badge" class="px-gutter-md py-gutter-xs rounded-full liquid-glass-inner border font-mono text-mono-sm text-primary tabular-nums">Step 1 / 5</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-gutter-sm">
+          <button id="btn-play" type="button" class="glass-pill inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full bg-primary text-on-primary font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span><span>Play</span>
+          </button>
+          <button id="btn-pause" type="button" class="glass-pill inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full liquid-glass-inner text-on-surface border font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">pause</span><span>Pause</span>
+          </button>
+          <button id="btn-next" type="button" class="glass-pill inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full liquid-glass-inner text-on-surface border font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">skip_next</span><span>Next Step</span>
+          </button>
+          <button id="btn-reset" type="button" class="glass-pill inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded-full liquid-glass-inner text-on-surface border font-label text-label-lg">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">restart_alt</span><span>Reset</span>
+          </button>
+          <label class="flex items-center gap-gutter-sm ml-gutter-sm">
+            <span class="font-label text-label-md text-on-surface-variant">Speed</span>
+            <select id="select-speed" class="rounded-full liquid-glass-input border px-gutter-md py-gutter-xs font-mono text-mono-sm text-on-surface">
+              <option value="0.1">0.1x</option>
+              <option value="0.25">0.25x</option>
+              <option value="0.5">0.5x</option>
+              <option value="0.75">0.75x</option>
+              <option value="1" selected>1x</option>
+              <option value="1.5">1.5x</option>
+              <option value="2">2x</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="w-full h-3 rounded-full liquid-glass-input overflow-hidden border">
+        <div id="progress-fill" class="h-full bg-bob rounded-full transition-all duration-500" style="width: 20%;"></div>
+      </div>
+      <div class="grid grid-cols-5 gap-gutter-sm text-center font-label text-label-md text-on-surface-variant">
+        <span>1. Master Key</span>
+        <span>2. New Session Key</span>
+        <span>3. Cross Channel</span>
+        <span>4. Bob Decrypts Key</span>
+        <span>5. Send Message</span>
+      </div>
+    </section>
+
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+      <article class="rounded-xl liquid-glass border border-surface-bright/80 p-gutter-lg flex flex-col gap-gutter-sm h-full">
+        <header class="flex items-center gap-gutter-sm">
+          <span class="material-symbols-outlined text-primary text-title-lg" aria-hidden="true">school</span>
+          <h2 class="font-title text-title-lg text-on-surface">What's Happening</h2>
+        </header>
+        <p id="explanation-text" class="font-body text-body-lg text-on-surface-variant"></p>
+      </article>
+      <article class="rounded-xl liquid-glass border border-surface-bright/80 p-gutter-lg flex flex-col gap-gutter-sm h-full">
+        <header class="flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-key text-title-lg" aria-hidden="true">terminal</span>
+            <h2 class="font-title text-title-lg text-on-surface">Output Panel</h2>
+          </div>
+          <span id="match-badge" class="font-label text-label-md text-bob"></span>
+        </header>
+        <div id="output-log" class="font-mono text-mono-sm text-on-surface flex flex-col gap-gutter-xs tabular-nums"></div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="w-full border-t border-outline-variant/60 liquid-glass-inner py-gutter-md">
+    <div class="max-w-[1280px] mx-auto px-gutter-xl flex items-center justify-between text-label-md text-on-surface-variant">
+      <span>Key Exchange Visualizer — Cryptography Lab</span>
+      <span>Educational Simulator (AES-256-GCM + SHA-256)</span>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const DEFAULTS = {
+        master_key: '7A9F2C8E4B1D6053A8E2F91C4D7B0635',
+        session_key: '3E1B94D0F2A7C65819E4B0D7A3F6C28E',
+        message: 'Meet at library 4pm',
+      };
+      const masterIn = document.getElementById('input-master');
+      const sessionIn = document.getElementById('input-session');
+      const msgIn = document.getElementById('input-msg');
+      const speedSel = document.getElementById('select-speed');
+      const errorBox = document.getElementById('error-box');
+      const packetEl = document.getElementById('flying-packet');
+      const eyeEl = document.getElementById('attacker-eye');
+
+      const BASE_STEP_MS = 1800;
+      let step = 1;
+      let timer = null;
+      let isPlaying = false;
+      let simData = null;
+
+      function getSpeed() {
+        return Math.max(0.1, parseFloat(speedSel.value) || 1);
+      }
+
+      function applySpeedVars() {
+        const mult = 1 / getSpeed();
+        document.documentElement.style.setProperty('--packet-dur', `${Math.round(1300 * mult)}ms`);
+        document.documentElement.style.setProperty('--eye-dur', `${Math.round(1800 * mult)}ms`);
+        document.documentElement.style.setProperty('--pop-dur', `${Math.round(420 * mult)}ms`);
+      }
+
+      function clearFieldErrors() {
+        errorBox.hidden = true;
+        ['master_key', 'session_key', 'message'].forEach(f => {
+          const el = document.getElementById(`err-${f}`);
+          if (el) { el.textContent = ''; el.hidden = true; }
+        });
+      }
+
+      function showFieldError(field, msg) {
+        const el = field ? document.getElementById(`err-${field}`) : null;
+        if (el) {
+          el.textContent = msg;
+          el.hidden = false;
+        } else {
+          errorBox.textContent = msg;
+          errorBox.hidden = false;
+        }
+      }
+
+      function scrambleText(el, finalText) {
+        const chars = '0123456789ABCDEF#%&@';
+        let frame = 0;
+        const tick = Math.max(20, Math.round(35 / getSpeed()));
+        const id = setInterval(() => {
+          frame++;
+          if (frame >= 10) {
+            el.textContent = finalText;
+            clearInterval(id);
+            return;
+          }
+          el.textContent = Array.from(finalText.slice(0, 24)).map(c => c === ' ' ? ' ' : chars[Math.floor(Math.random() * chars.length)]).join('');
+        }, tick);
+      }
+
+      function firePacket(text) {
+        applySpeedVars();
+        packetEl.textContent = text;
+        packetEl.classList.remove('send-right');
+        void packetEl.offsetWidth;
+        packetEl.classList.add('send-right');
+      }
+
+      function startTimer() {
+        clearInterval(timer);
+        const stepMs = Math.round(BASE_STEP_MS / getSpeed());
+        timer = setInterval(() => {
+          if (step < 5) {
+            step++;
+            renderStep();
+          } else {
+            stopTimer();
+          }
+        }, stepMs);
+      }
+
+      function stopTimer() {
+        clearInterval(timer);
+        timer = null;
+        isPlaying = false;
+      }
+
+      async function runBackendSimulation(save = false) {
+        clearFieldErrors();
+        try {
+          const res = await fetch('/api/simulate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              mode: 'symmetric',
+              master_key: masterIn.value,
+              session_key: sessionIn.value,
+              message: msgIn.value,
+              save,
+            }),
+          });
+          const json = await res.json();
+          if (!json.ok) {
+            showFieldError(json.field || '', json.error || 'Simulation error.');
+            return null;
+          }
+          simData = json.data;
+          return simData;
+        } catch (err) {
+          showFieldError('', 'Could not reach the Flask backend.');
+          return null;
+        }
+      }
+
+      function renderStep() {
+        if (!simData) return;
+        const d = simData;
+        applySpeedVars();
+
+        document.getElementById('val-alice-master').textContent = d.master_key;
+        document.getElementById('val-bob-master').textContent = d.master_key;
+        document.getElementById('val-alice-session').textContent = step >= 2 ? d.alice_session_key : '—';
+        document.getElementById('val-alice-packet').textContent = step >= 3 ? `AES-GCM(Master, Session)` : 'Waiting...';
+
+        if (step === 3) {
+          eyeEl.classList.add('attacker-eye-scan');
+          firePacket('Encrypted Session Key');
+        } else {
+          eyeEl.classList.remove('attacker-eye-scan');
+        }
+
+        if (step >= 3) {
+          scrambleText(document.getElementById('val-chan-enckey'), d.encrypted_session_key_hex);
+        } else {
+          document.getElementById('val-chan-enckey').textContent = '(pending)';
+        }
+
+        if (step >= 4) {
+          document.getElementById('val-bob-session').textContent = d.bob_session_key;
+          document.getElementById('val-bob-decrypt-formula').textContent = `D(Master, Packet) = Session Key`;
+          document.getElementById('box-bob-session').classList.add('key-pop');
+          document.getElementById('match-badge').textContent = d.keys_match ? '✓ Session Key Match' : 'Mismatch';
+        } else {
+          document.getElementById('val-bob-session').textContent = '—';
+          document.getElementById('val-bob-decrypt-formula').textContent = 'Waiting for packet...';
+          document.getElementById('match-badge').textContent = '';
+        }
+
+        if (step >= 5) {
+          scrambleText(document.getElementById('val-chan-cipher'), d.ciphertext_hex);
+          document.getElementById('val-bob-msg').textContent = `"${d.decrypted_message}"`;
+          firePacket('Encrypted Message');
+        } else {
+          document.getElementById('val-chan-cipher').textContent = '(No message sent yet)';
+          document.getElementById('val-bob-msg').textContent = 'Waiting for message...';
+        }
+
+        document.getElementById('step-badge').textContent = `Step ${step} / 5`;
+        document.getElementById('progress-fill').style.width = `${(step / 5) * 100}%`;
+
+        const explanations = [
+          '',
+          `Step 1: Both Alice and Bob already hold a copy of the pre-shared 32-hex Master Key.`,
+          `Step 2: Alice creates a fresh 32-hex Session Key for this conversation.`,
+          `Step 3: Alice encrypts the Session Key with the Master Key using AES-256-GCM and sends it across the public channel. The attacker cannot read it.`,
+          `Step 4: Bob decrypts the packet with his Master Key and recovers the exact same Session Key.`,
+          `Step 5: Alice encrypts "${d.message}" with the Session Key, and Bob decrypts it back to "${d.decrypted_message}".`
+        ];
+        document.getElementById('explanation-text').textContent = explanations[step];
+
+        const log = document.getElementById('output-log');
+        log.innerHTML = '';
+        if (step >= 1) log.innerHTML += `<div class="text-key">[Shared]  Master Key = ${d.master_key}</div>`;
+        if (step >= 2) log.innerHTML += `<div class="text-alice">[Alice]   Session Key = ${d.alice_session_key}</div>`;
+        if (step >= 3) log.innerHTML += `<div class="text-attacker">[Channel] Encrypted Session Key = ${d.encrypted_session_key_hex}</div>`;
+        if (step >= 4) log.innerHTML += `<div class="text-bob">[Bob]     Decrypted Session Key = ${d.bob_session_key} (Match!)</div>`;
+        if (step >= 5) {
+          log.innerHTML += `<div class="text-bob">[Bob]     Decrypted Message: "${d.decrypted_message}"</div>`;
+          if (d.db_message) log.innerHTML += `<div class="text-on-surface-variant">[DB]      ${d.db_message}</div>`;
+        }
+      }
+
+      async function onInputChanged() {
+        stopTimer();
+        step = 1;
+        const ok = await runBackendSimulation(false);
+        if (ok) renderStep();
+      }
+
+      [masterIn, sessionIn, msgIn].forEach(el => el.addEventListener('change', onInputChanged));
+
+      speedSel.addEventListener('change', () => {
+        applySpeedVars();
+        if (isPlaying) startTimer();
+      });
+
+      document.getElementById('btn-reset-example').addEventListener('click', async () => {
+        stopTimer();
+        masterIn.value = DEFAULTS.master_key;
+        sessionIn.value = DEFAULTS.session_key;
+        msgIn.value = DEFAULTS.message;
+        step = 1;
+        const ok = await runBackendSimulation(false);
+        if (ok) renderStep();
+      });
+
+      document.getElementById('btn-random').addEventListener('click', async () => {
+        stopTimer();
+        const res = await fetch('/api/random/symmetric');
+        const json = await res.json();
+        if (json.ok) {
+          masterIn.value = json.data.master_key;
+          sessionIn.value = json.data.session_key;
+          step = 1;
+          const ok = await runBackendSimulation(false);
+          if (ok) renderStep();
+        }
+      });
+
+      document.getElementById('btn-next').addEventListener('click', async () => {
+        if (!simData || step === 1) {
+          const ok = await runBackendSimulation(true);
+          if (!ok) return;
+        }
+        step = step < 5 ? step + 1 : 1;
+        renderStep();
+      });
+
+      document.getElementById('btn-reset').addEventListener('click', () => {
+        stopTimer();
+        step = 1;
+        renderStep();
+      });
+
+      document.getElementById('btn-play').addEventListener('click', async () => {
+        stopTimer();
+        const ok = await runBackendSimulation(true);
+        if (!ok) return;
+        step = 1;
+        renderStep();
+        isPlaying = true;
+        startTimer();
+      });
+
+      document.getElementById('btn-pause').addEventListener('click', () => {
+        stopTimer();
+      });
+
+      (async () => {
+        applySpeedVars();
+        const ok = await runBackendSimulation(false);
+        if (ok) {
+          step = 1;
+          renderStep();
+        }
+      })();
+    })();
+  </script>
+</body>
+</html>
