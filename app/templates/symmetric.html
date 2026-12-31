@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Symmetric Simulator — Key Exchange Visualizer</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="{{ url_for('static', filename='tailwindcss.js') }}"></script>
   <script id="tailwind-config">
     tailwind.config = {
       theme: {
@@ -42,10 +42,7 @@
       },
     };
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@700;800&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <script src="{{ url_for('static', filename='offline-icons.js') }}" defer></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='animations.css') }}">
 </head>
 <body class="liquid-ambient text-on-surface font-body min-h-screen flex flex-col">
@@ -344,6 +341,13 @@
         packetEl.classList.add('send-right');
       }
 
+      function addLogLine(container, text, className) {
+        const div = document.createElement('div');
+        if (className) div.className = className;
+        div.textContent = text;
+        container.appendChild(div);
+      }
+
       function startTimer() {
         clearInterval(timer);
         const stepMs = Math.round(BASE_STEP_MS / getSpeed());
@@ -447,14 +451,14 @@
         document.getElementById('explanation-text').textContent = explanations[step];
 
         const log = document.getElementById('output-log');
-        log.innerHTML = '';
-        if (step >= 1) log.innerHTML += `<div class="text-key">[Shared]  Master Key = ${d.master_key}</div>`;
-        if (step >= 2) log.innerHTML += `<div class="text-alice">[Alice]   Session Key = ${d.alice_session_key}</div>`;
-        if (step >= 3) log.innerHTML += `<div class="text-attacker">[Channel] Encrypted Session Key = ${d.encrypted_session_key_hex}</div>`;
-        if (step >= 4) log.innerHTML += `<div class="text-bob">[Bob]     Decrypted Session Key = ${d.bob_session_key} (Match!)</div>`;
+        log.textContent = '';
+        if (step >= 1) addLogLine(log, `[Shared]  Master Key = ${d.master_key}`, 'text-key');
+        if (step >= 2) addLogLine(log, `[Alice]   Session Key = ${d.alice_session_key}`, 'text-alice');
+        if (step >= 3) addLogLine(log, `[Channel] Encrypted Session Key = ${d.encrypted_session_key_hex}`, 'text-attacker');
+        if (step >= 4) addLogLine(log, `[Bob]     Decrypted Session Key = ${d.bob_session_key} (Match!)`, 'text-bob');
         if (step >= 5) {
-          log.innerHTML += `<div class="text-bob">[Bob]     Decrypted Message: "${d.decrypted_message}"</div>`;
-          if (d.db_message) log.innerHTML += `<div class="text-on-surface-variant">[DB]      ${d.db_message}</div>`;
+          addLogLine(log, `[Bob]     Decrypted Message: "${d.decrypted_message}"`, 'text-bob');
+          if (d.db_message) addLogLine(log, `[DB]      ${d.db_message}`, 'text-on-surface-variant');
         }
       }
 
@@ -511,10 +515,12 @@
       });
 
       document.getElementById('btn-play').addEventListener('click', async () => {
-        stopTimer();
+        if (isPlaying) return;
         const ok = await runBackendSimulation(true);
         if (!ok) return;
-        step = 1;
+        if (step >= 5) {
+          step = 1;
+        }
         renderStep();
         isPlaying = true;
         startTimer();

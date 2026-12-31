@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Diffie-Hellman Simulator — Key Exchange Visualizer</title>
-  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="{{ url_for('static', filename='tailwindcss.js') }}"></script>
   <script id="tailwind-config">
     tailwind.config = {
       theme: {
@@ -43,10 +43,7 @@
       },
     };
   </script>
-  <link href="https://fonts.googleapis.com/css2?family=Mulish:wght@700;800&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@500;600;700&display=swap" rel="stylesheet">
-  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <script src="{{ url_for('static', filename='offline-icons.js') }}" defer></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='animations.css') }}">
 </head>
 <body class="liquid-ambient text-on-surface font-body min-h-screen flex flex-col">
@@ -173,8 +170,9 @@
             <span class="font-body text-body-md text-on-surface-variant">Public (p, g)</span>
             <span id="val-pub-pg" class="font-mono text-mono-md text-on-surface tabular-nums">p = 23, g = 5</span>
           </div>
-          <div class="packet-lane flex items-center justify-center rounded bg-attacker-container/20 border border-dashed border-attacker/40 px-gutter-sm">
-            <span id="flying-packet" class="glass-packet text-primary">A = 8</span>
+          <div class="packet-lane flex flex-col items-center justify-center gap-1 rounded bg-attacker-container/20 border border-dashed border-attacker/40 px-gutter-sm py-1">
+            <span id="flying-packet" class="glass-packet text-alice">A = 8 →</span>
+            <span id="flying-packet-b" class="glass-packet text-bob">← B = 19</span>
           </div>
           <div class="rounded bg-attacker-container/30 border border-attacker/40 p-gutter-md flex flex-col gap-gutter-sm">
             <div class="flex items-center justify-between">
@@ -315,6 +313,7 @@
       const speedSel = document.getElementById('select-speed');
       const errorBox = document.getElementById('error-box');
       const packetEl = document.getElementById('flying-packet');
+      const packetBEl = document.getElementById('flying-packet-b');
       const eyeEl = document.getElementById('attacker-eye');
 
       const BASE_STEP_MS = 1800;
@@ -381,12 +380,19 @@
         }, tick);
       }
 
-      function firePacket(text, direction) {
+      function firePacket(text, direction, el = packetEl) {
         applySpeedVars();
-        packetEl.textContent = text;
-        packetEl.classList.remove('send-right', 'send-left');
-        void packetEl.offsetWidth;
-        packetEl.classList.add(direction === 'right' ? 'send-right' : 'send-left');
+        el.textContent = text;
+        el.classList.remove('send-right', 'send-left');
+        void el.offsetWidth;
+        el.classList.add(direction === 'right' ? 'send-right' : 'send-left');
+      }
+
+      function addLogLine(container, text, className) {
+        const div = document.createElement('div');
+        if (className) div.className = className;
+        div.textContent = text;
+        container.appendChild(div);
       }
 
       function startTimer() {
@@ -460,7 +466,8 @@
 
         if (step === 3) {
           eyeEl.classList.add('attacker-eye-scan');
-          firePacket(`A = ${d.A}  ⇄  B = ${d.B}`, 'right');
+          firePacket(`A = ${d.A} →`, 'right', packetEl);
+          firePacket(`← B = ${d.B}`, 'left', packetBEl);
         } else {
           eyeEl.classList.remove('attacker-eye-scan');
         }
@@ -505,14 +512,17 @@
         document.getElementById('explanation-text').textContent = explanations[step];
 
         const log = document.getElementById('output-log');
-        log.innerHTML = '';
-        if (step >= 1) log.innerHTML += `<div>[Public]  p = ${d.p}, g = ${d.g}</div>`;
-        if (step >= 2) log.innerHTML += `<div class="text-alice">[Alice]   A = ${d.g}^${d.a} mod ${d.p} = ${d.A}</div><div class="text-bob">[Bob]     B = ${d.g}^${d.b} mod ${d.p} = ${d.B}</div>`;
-        if (step >= 3) log.innerHTML += `<div class="text-attacker">[Channel] Attacker sees p=${d.p}, g=${d.g}, A=${d.A}, B=${d.B}</div>`;
-        if (step >= 4) log.innerHTML += `<div class="text-key">[Key]     Alice s = ${d.alice_secret} | Bob s = ${d.bob_secret} (Match! SHA-256: ${d.aes_key_hex})</div>`;
+        log.textContent = '';
+        if (step >= 1) addLogLine(log, `[Public]  p = ${d.p}, g = ${d.g}`);
+        if (step >= 2) {
+          addLogLine(log, `[Alice]   A = ${d.g}^${d.a} mod ${d.p} = ${d.A}`, 'text-alice');
+          addLogLine(log, `[Bob]     B = ${d.g}^${d.b} mod ${d.p} = ${d.B}`, 'text-bob');
+        }
+        if (step >= 3) addLogLine(log, `[Channel] Attacker sees p=${d.p}, g=${d.g}, A=${d.A}, B=${d.B}`, 'text-attacker');
+        if (step >= 4) addLogLine(log, `[Key]     Alice s = ${d.alice_secret} | Bob s = ${d.bob_secret} (Match! SHA-256: ${d.aes_key_hex})`, 'text-key');
         if (step >= 5) {
-          log.innerHTML += `<div class="text-bob">[Bob]     Decrypted: "${d.decrypted_message}"</div>`;
-          if (d.db_message) log.innerHTML += `<div class="text-on-surface-variant">[DB]      ${d.db_message}</div>`;
+          addLogLine(log, `[Bob]     Decrypted: "${d.decrypted_message}"`, 'text-bob');
+          if (d.db_message) addLogLine(log, `[DB]      ${d.db_message}`, 'text-on-surface-variant');
         }
       }
 
@@ -573,10 +583,12 @@
       });
 
       document.getElementById('btn-play').addEventListener('click', async () => {
-        stopTimer();
+        if (isPlaying) return;
         const ok = await runBackendSimulation(true);
         if (!ok) return;
-        step = 1;
+        if (step >= 5) {
+          step = 1;
+        }
         renderStep();
         isPlaying = true;
         startTimer();
